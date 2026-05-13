@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Modern-AR-Furniture - PS/Scenes/Login.unity
+    guid: fe8d15d00ce08d748acb8db38d4c02c0
+  - enabled: 1
+    path: Assets/Modern-AR-Furniture - PS/Scenes/Home.unity
+    guid: 9c42cb82edc911044ab0be5285bc6feb
+  - enabled: 1
+    path: Assets/Modern-AR-Furniture - PS/Scenes/ARScene.unity
+    guid: ae4fdc9dfa9640a459f74edfd12aba95
+  m_configObjects:
+    UnityEditor.XR.ARCore.ARCoreSettings: {fileID: 11400000, guid: de773e40e5fa8674396addf20967ced3, type: 2}
+    UnityEditor.XR.ARKit.ARKitSettings: {fileID: 11400000, guid: f89acd66f6ff72f4a94c1bec9ecff8b6, type: 2}
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 72863e4bb3a889c41970aa293e6617fd, type: 2}
