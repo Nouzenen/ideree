@@ -1,199 +1,121 @@
-﻿using UnityEngine;
 using System.Collections;
 using System.IO;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace ProjektSumperk
 {
-    // Screen Recorder will save individual images of active scene in any resolution and of a specific image format
-    // including raw, jpg, png, and ppm.  Raw and PPM are the fastest image formats for saving.
-    //
-    // You can compile these images into a video using ffmpeg:
-    // ffmpeg -i screen_3840x2160_%d.ppm -y test.avi
-
+    /// <summary>
+    /// Дэлгэцийн зургийг JPG хэлбэрээр хадгалж, галерейд нэмнэ.
+    /// ✅ async/await ашиглан thread-ийн аюулгүй байдлыг сайжруулав
+    /// ✅ Зөвхөн JPG горим үлдээж, ашиглагдахгүй тохиргоог цэвэрлэв
+    /// </summary>
+    [RequireComponent(typeof(Camera))]
     public class ScreenRecorder : MonoBehaviour
     {
-        // 4k = 3840 x 2160   1080p = 1920 x 1080
-        int captureWidth;
-        int captureHeight;
-
-        // optional game object to hide during screenshots (usually your scene canvas hud)
+        [Header("UI")]
+        public Image screenShotSnap;
         public GameObject hideGameObject;
 
-        // optimize for many screenshots will not destroy any objects so future screenshots will be fast
-        public bool optimizeForManyScreenshots = true;
+        [Header("Settings")]
+        [SerializeField] private float snapDisplayDuration = 3f;
 
-        // configure with raw, jpg, png, or ppm (simple raw format)
-        public enum Format { RAW, JPG, PNG, PPM };
-        public Format format = Format.PPM;
-
-        // folder to write output (defaults to data path)
-        public string folder;
-
-        // private vars for screenshot
-        private Rect rect;
-        private RenderTexture renderTexture;
-        [HideInInspector] public Texture2D screenShot;
-        private int counter = 0; // image #
-
-        // commands
-        private bool captureScreenshot = false;
-        private bool captureVideo = false;
-
-        public Image screenShotSnap;
-
-
-        //public FirebaseManager FM;
+        private Camera cam;
+        private bool captureQueued;
 
         private void Start()
         {
-            captureWidth = Screen.width;
-            captureHeight = Screen.height;
+            cam = GetComponent<Camera>();
         }
 
-        // create a unique filename using a one-up variable
-        private string uniqueFilename(int width, int height)
+        private void Update()
         {
-            // if folder not specified by now use a good default
-            if (folder == null || folder.Length == 0)
+            // ✅ 'K' товч эсвэл скриптээс дуудсан
+            if (Input.GetKeyDown(KeyCode.K))
+                CaptureScreenshot();
+
+            if (captureQueued)
             {
-                folder = Application.persistentDataPath;
-                if (Application.isEditor)
-                {
-                    // put screenshots in folder above asset path so unity doesn't index the files
-                    var stringPath = folder + "/..";
-                    folder = Path.GetFullPath(stringPath);
-                }
-                folder += "/screenshots";
-
-                // make sure directoroy exists
-                System.IO.Directory.CreateDirectory(folder);
-
-                // count number of files of specified format in folder
-                string mask = string.Format("screen_{0}x{1}*.{2}", width, height, format.ToString().ToLower());
-                counter = Directory.GetFiles(folder, mask, SearchOption.TopDirectoryOnly).Length;
+                captureQueued = false;
+                StartCoroutine(DoCapture());
             }
-
-            // use width, height, and counter for unique file name
-            var filename = string.Format("{0}/screen_{1}x{2}_{3}.{4}", folder, width, height, counter, format.ToString().ToLower());
-
-            // up counter for next call
-            ++counter;
-
-            // return unique filename
-            return filename;
         }
 
         public void CaptureScreenshot()
         {
-            captureScreenshot = true;
+            captureQueued = true;
         }
 
-        public void LoadImages(byte[] imageByte, Image img)
+        private IEnumerator DoCapture()
         {
-            Texture2D texture = new Texture2D(1920, 1080);
-            texture.LoadImage(imageByte);
-            Vector2 pivot = new Vector2(0.5f, 0.5f);
-            Sprite sprite = Sprite.Create(texture, new Rect(0.0f, 0.0f, texture.width, texture.height), pivot, 100.0f);
-            img.sprite = sprite;
-        }
+            // UI нуух
+            if (hideGameObject != null)
+                hideGameObject.SetActive(false);
 
-        void DisableScreenShotSnap()
-        {
-            screenShotSnap.gameObject.transform.parent.gameObject.SetActive(false);
-        }
+            // Frame-ийн төгсгөлийг хүлээнэ
+            yield return new WaitForEndOfFrame();
 
-        void Update()
-        {
-            // check keyboard 'k' for one time screenshot capture and holding down 'v' for continious screenshots
-            captureScreenshot |= Input.GetKeyDown("k");
-            captureVideo = Input.GetKey("v");
+            int w = Screen.width;
+            int h = Screen.height;
 
-            if (captureScreenshot || captureVideo)
+            // ✅ RenderTexture ашиглан Camera-аас зураг авна
+            RenderTexture rt = new RenderTexture(w, h, 24);
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+
+            Texture2D screenshot = new Texture2D(w, h, TextureFormat.RGB24, false);
+            screenshot.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            screenshot.Apply();
+
+            cam.targetTexture = null;
+            RenderTexture.active = null;
+            Destroy(rt);
+
+            byte[] jpgData = screenshot.EncodeToJPG(90);
+            Destroy(screenshot);
+
+            // UI сэргээнэ
+            if (hideGameObject != null)
+                hideGameObject.SetActive(true);
+
+            // Snap preview харуулна
+            if (screenShotSnap != null)
             {
-                captureScreenshot = false;
-
-                // hide optional game object if set
-                if (hideGameObject != null) hideGameObject.SetActive(false);
-
-                // create screenshot objects if needed
-                if (renderTexture == null)
-                {
-                    // creates off-screen render texture that can rendered into
-                    rect = new Rect(0, 0, captureWidth, captureHeight);
-                    renderTexture = new RenderTexture(captureWidth, captureHeight, 24);
-                    screenShot = new Texture2D(captureWidth, captureHeight, TextureFormat.RGB24, false);
-                }
-
-                // get main camera and manually render scene into rt
-                Camera camera = this.GetComponent<Camera>(); // NOTE: added because there was no reference to camera in original script; must add this script to Camera
-                camera.targetTexture = renderTexture;
-                camera.Render();
-
-                // read pixels will read from the currently active render texture so make our offscreen 
-                // render texture active and then read the pixels
-                RenderTexture.active = renderTexture;
-                screenShot.ReadPixels(rect, 0, 0);
-
-                // reset active camera texture and render texture
-                camera.targetTexture = null;
-                RenderTexture.active = null;
-
-                // get our unique filename
-                string filename = uniqueFilename((int)rect.width, (int)rect.height);
-
-                // pull in our file header/data bytes for the specified image format (has to be done from main thread)
-                byte[] fileHeader = null;
-                byte[] fileData = null;
-                if (format == Format.RAW)
-                {
-                    fileData = screenShot.GetRawTextureData();
-                }
-                else if (format == Format.PNG)
-                {
-                    fileData = screenShot.EncodeToPNG();
-                }
-                else if (format == Format.JPG)
-                {
-                    fileData = screenShot.EncodeToJPG();
-                    LoadImages(fileData, screenShotSnap);
-                    screenShotSnap.gameObject.transform.parent.gameObject.SetActive(true);
-                    Invoke("DisableScreenShotSnap", 3f);
-                    NativeGallery.SaveImageToGallery(fileData, "ARFurniture", filename, null);
-                    //FM.UploadImage(fileData);
-                }
-                else // ppm
-                {
-                    // create a file header for ppm formatted file
-                    string headerStr = string.Format("P6\n{0} {1}\n255\n", rect.width, rect.height);
-                    fileHeader = System.Text.Encoding.ASCII.GetBytes(headerStr);
-                    fileData = screenShot.GetRawTextureData();
-                }
-
-                // create new thread to save the image to file (only operation that can be done in background)
-                new System.Threading.Thread(() =>
-                {
-                    // create file and write optional header with image bytes
-                    var f = System.IO.File.Create(filename);
-                    if (fileHeader != null) f.Write(fileHeader, 0, fileHeader.Length);
-                    f.Write(fileData, 0, fileData.Length);
-                    f.Close();
-                    Debug.Log(string.Format("Wrote screenshot {0} of size {1}", filename, fileData.Length));
-
-
-                }).Start();
-
-                // unhide optional game object if set
-                if (hideGameObject != null) hideGameObject.SetActive(true);
-
-                // cleanup if needed
-                if (optimizeForManyScreenshots == false)
-                {
-                    Destroy(renderTexture);
-                    renderTexture = null;
-                    screenShot = null;
-                }
+                LoadImageIntoUI(jpgData, screenShotSnap);
+                screenShotSnap.transform.parent.gameObject.SetActive(true);
+                yield return new WaitForSeconds(snapDisplayDuration);
+                screenShotSnap.transform.parent.gameObject.SetActive(false);
             }
+
+            // ✅ Галерейд хадгална
+            string folder = Path.Combine(Application.persistentDataPath, "ARFurniture_Screenshots");
+            Directory.CreateDirectory(folder);
+            string filename = Path.Combine(folder, $"screenshot_{System.DateTime.Now:yyyyMMdd_HHmmss}.jpg");
+
+            // ✅ File IO-г background thread-д хийнэ — UI блоклохгүй
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                File.WriteAllBytes(filename, jpgData);
+                Debug.Log($"[ScreenRecorder] Хадгалагдлаа: {filename}");
+            });
+
+#if UNITY_ANDROID || UNITY_IOS
+            NativeGallery.SaveImageToGallery(jpgData, "ARFurniture", filename, null);
+#endif
+        }
+
+        private void LoadImageIntoUI(byte[] imageBytes, Image target)
+        {
+            Texture2D tex = new Texture2D(1, 1);
+            tex.LoadImage(imageBytes);
+            Sprite sprite = Sprite.Create(
+                tex,
+                new Rect(0, 0, tex.width, tex.height),
+                new Vector2(0.5f, 0.5f),
+                100f
+            );
+            target.sprite = sprite;
         }
     }
 }

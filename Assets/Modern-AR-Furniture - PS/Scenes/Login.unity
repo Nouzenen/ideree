@@ -6775,6 +6775,8 @@ GameObject:
   - component: {fileID: 1463472101}
   - component: {fileID: 1463472100}
   - component: {fileID: 1463472103}
+  - component: {fileID: 1463472105}
+  - component: {fileID: 1463472104}
   m_Layer: 0
   m_Name: MainCamera
   m_TagString: MainCamera
@@ -6860,6 +6862,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 930ea301c6b144f39ac2dfc679aa3a1d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1463472104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1463472099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1760703bbd54c04488a8d10600262ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_PlanePrefab: {fileID: 0}
+  m_DetectionMode: -1
+--- !u!114 &1463472105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1463472099}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 520bb47c46cf8624fafb307b7d1b862a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Camera: {fileID: 0}
 --- !u!1 &1501673838
 GameObject:
   m_ObjectHideFlags: 0

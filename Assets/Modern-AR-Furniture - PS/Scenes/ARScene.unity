@@ -885,7 +885,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_PlanePrefab: {fileID: 4776765576899091622, guid: 3738bd65ede154463b2c35064b9e5fdb, type: 3}
-  m_DetectionMode: 1
+  m_DetectionMode: -1
 --- !u!114 &388525033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -905,6 +905,9 @@ MonoBehaviour:
   - {fileID: 100000, guid: 84b57e7a448f7b944a041fc81a9af2e8, type: 3}
   - {fileID: 100000, guid: 7ea1b4827d80a8c46807bd4db372acce, type: 3}
   - {fileID: 721045016804959642, guid: e44e3122cb7192042b96792e967c285b, type: 3}
+  arPlaneManager: {fileID: 0}
+  placeOnWall: 0
+  wallModeIndicator: {fileID: 0}
   sun: {fileID: 705507993}
   slider: {fileID: 7457903923882088279}
   text: {fileID: 1015341787}

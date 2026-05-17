@@ -1,164 +1,118 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
 namespace ProjektSumperk
 {
+    // ✅ Нэг ерөнхий класс болгосон — Popular, Chair, Desk, Sofa, Bed тусдаа байсныг нэгтгэв
     [System.Serializable]
-    public class Popular
+    public class FurnitureItem
     {
         public Sprite image;
+        [TextArea(1, 3)]
         public string description;
-    }
-
-    [System.Serializable]
-    public class Chair
-    {
-        public Sprite image;
-        public string description;
-    }
-
-    [System.Serializable]
-    public class Desk
-    {
-        public Sprite image;
-        public string description;
-    }
-
-    [System.Serializable]
-    public class Sofa
-    {
-        public Sprite image;
-        public string description;
-    }
-
-    [System.Serializable]
-    public class Bed
-    {
-        public Sprite image;
-        public string description;
+        public float price;
     }
 
     public class CatalogManager : MonoBehaviour
     {
-        public Popular[] populars;
-        public Chair[] chairs;
-        public Desk[] desks;
-        public Sofa[] sofas;
-        public Bed[] beds;
-        public GameObject prefab;
-        public Transform parerntPopular, parerntChair, parerntDesk, parerntSofa, parerntBed, parerntFav;
+        [Header("Catalog Data")]
+        public FurnitureItem[] popularItems;
+        public FurnitureItem[] chairItems;
+        public FurnitureItem[] deskItems;
+        public FurnitureItem[] sofaItems;
+        public FurnitureItem[] bedItems;
+
+        [Header("UI References")]
+        public GameObject itemPrefab;
+
+        // ✅ Typo засав: parernt → parent
+        public Transform parentPopular;
+        public Transform parentChair;
+        public Transform parentDesk;
+        public Transform parentSofa;
+        public Transform parentBed;
+        public Transform parentFav;
+
         public GameObject detailsPanel;
+
+        // ✅ Дуртай зүйлсийн нэрийг хадгалах
+        private readonly HashSet<string> favouriteNames = new HashSet<string>();
 
         private void Start()
         {
             InstantiatePopular();
         }
 
-        public void InstantiatePopular()
+        // ✅ Нэг ерөнхий арга — давхардсан 6 арга байсныг нэгтгэв
+        private void InstantiateCategory(FurnitureItem[] items, Transform parent, int categoryIndex)
         {
-            AssignData.index = 0;
-            if (parerntPopular.childCount > 0)
+            AssignData.index = categoryIndex;
+
+            if (parent.childCount > 0)
                 return;
-    
-            foreach (Popular popular in populars)
+
+            foreach (FurnitureItem item in items)
             {
-                GameObject item = Instantiate(prefab);
-                item.transform.SetParent(parerntPopular, false);
-                item.transform.GetChild(0).GetComponent<Image>().sprite = popular.image;
-                item.transform.GetChild(1).GetComponent<TMP_Text>().text = popular.image.name;
-                item.transform.GetChild(2).GetComponent<TMP_Text>().text = "$199";
-                item.transform.GetChild(4).GetComponent<TMP_Text>().text = popular.description;
+                GameObject go = Instantiate(itemPrefab);
+                go.transform.SetParent(parent, false);
+                go.transform.GetChild(0).GetComponent<Image>().sprite = item.image;
+                go.transform.GetChild(1).GetComponent<TMP_Text>().text = item.image.name;
+                go.transform.GetChild(2).GetComponent<TMP_Text>().text = $"${item.price:F0}";
+                go.transform.GetChild(4).GetComponent<TMP_Text>().text = item.description;
             }
         }
 
-        public void InstantiateChairs()
-        {
-            AssignData.index = 1;
-            if (parerntChair.childCount > 0)
-                return;
+        public void InstantiatePopular()  => InstantiateCategory(popularItems, parentPopular, 0);
+        public void InstantiateChairs()   => InstantiateCategory(chairItems,   parentChair,   1);
+        public void InstantiateDesks()    => InstantiateCategory(deskItems,    parentDesk,    2);
+        public void InstantiateSofas()    => InstantiateCategory(sofaItems,    parentSofa,    3);
+        public void InstantiateBeds()     => InstantiateCategory(bedItems,     parentBed,     4);
 
-
-            foreach (Chair chair in chairs)
-            {
-                GameObject item = Instantiate(prefab);
-                item.transform.SetParent(parerntChair, false);
-                item.transform.GetChild(0).GetComponent<Image>().sprite = chair.image;
-                item.transform.GetChild(1).GetComponent<TMP_Text>().text = chair.image.name;
-                item.transform.GetChild(2).GetComponent<TMP_Text>().text = "$299";
-                item.transform.GetChild(4).GetComponent<TMP_Text>().text = chair.description;
-            }
-        }
-
-        public void InstantiateDesk()
-        {
-            AssignData.index = 2;
-            if (parerntDesk.childCount > 0)
-                return;
-
-
-            foreach (Desk desk in desks)
-            {
-                GameObject item = Instantiate(prefab);
-                item.transform.SetParent(parerntDesk, false);
-                item.transform.GetChild(0).GetComponent<Image>().sprite = desk.image;
-                item.transform.GetChild(1).GetComponent<TMP_Text>().text = desk.image.name;
-                item.transform.GetChild(2).GetComponent<TMP_Text>().text = "$399";
-                item.transform.GetChild(4).GetComponent<TMP_Text>().text = desk.description;
-            }
-        }
-
-        public void InstantiateSofa()
-        {
-            AssignData.index = 3;
-            if (parerntSofa.childCount > 0)
-                return;
-
-
-            foreach (Sofa sofa in sofas)
-            {
-                GameObject item = Instantiate(prefab);
-                item.transform.SetParent(parerntSofa, false);
-                item.transform.GetChild(0).GetComponent<Image>().sprite = sofa.image;
-                item.transform.GetChild(1).GetComponent<TMP_Text>().text = sofa.image.name;
-                item.transform.GetChild(2).GetComponent<TMP_Text>().text = "$599";
-                item.transform.GetChild(4).GetComponent<TMP_Text>().text = sofa.description;
-            }
-        }
-
-        public void InstantiateBed()
-        {
-            AssignData.index = 4;
-            if (parerntBed.childCount > 0)
-                return;
-
-
-            foreach (Bed bed in beds)
-            {
-                GameObject item = Instantiate(prefab);
-                item.transform.SetParent(parerntBed, false);
-                item.transform.GetChild(0).GetComponent<Image>().sprite = bed.image;
-                item.transform.GetChild(1).GetComponent<TMP_Text>().text = bed.image.name;
-                item.transform.GetChild(2).GetComponent<TMP_Text>().text = "$799";
-                item.transform.GetChild(4).GetComponent<TMP_Text>().text = bed.description;
-            }
-        }
-
+        // ✅ Дуртай зүйлс нь жинхэнэ favourite жагсаалтаас авна
         public void InstantiateFavourite()
         {
             AssignData.index = 0;
-            if (parerntFav.childCount > 0)
+
+            if (parentFav.childCount > 0)
                 return;
 
-            foreach (Popular popular in populars)
+            var favItems = GetFavouriteItems();
+            if (favItems.Count == 0)
             {
-                GameObject item = Instantiate(prefab);
-                item.transform.SetParent(parerntFav, false);
-                item.transform.GetChild(0).GetComponent<Image>().sprite = popular.image;
-                item.transform.GetChild(1).GetComponent<TMP_Text>().text = popular.image.name;
-                item.transform.GetChild(2).GetComponent<TMP_Text>().text = "$450";
-                item.transform.GetChild(4).GetComponent<TMP_Text>().text = popular.description;
+                Debug.Log("[CatalogManager] Дуртай зүйл байхгүй байна.");
+                return;
             }
+
+            foreach (FurnitureItem item in favItems)
+            {
+                GameObject go = Instantiate(itemPrefab);
+                go.transform.SetParent(parentFav, false);
+                go.transform.GetChild(0).GetComponent<Image>().sprite = item.image;
+                go.transform.GetChild(1).GetComponent<TMP_Text>().text = item.image.name;
+                go.transform.GetChild(2).GetComponent<TMP_Text>().text = $"${item.price:F0}";
+                go.transform.GetChild(4).GetComponent<TMP_Text>().text = item.description;
+            }
+        }
+
+        public void AddToFavourite(string itemName)
+        {
+            favouriteNames.Add(itemName);
+            // Favourite панелийг дахин үүсгэхийн тулд хуучин children-ийг устгана
+            foreach (Transform child in parentFav)
+                Destroy(child.gameObject);
+        }
+
+        private List<FurnitureItem> GetFavouriteItems()
+        {
+            var all = new List<FurnitureItem>();
+            all.AddRange(popularItems);
+            all.AddRange(chairItems);
+            all.AddRange(deskItems);
+            all.AddRange(sofaItems);
+            all.AddRange(bedItems);
+            return all.FindAll(item => favouriteNames.Contains(item.image.name));
         }
     }
 }

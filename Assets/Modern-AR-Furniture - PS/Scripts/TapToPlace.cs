@@ -9,7 +9,6 @@ using UnityEngine.EventSystems;
 
 namespace ProjektSumperk
 {
-
     [RequireComponent(typeof(ARRaycastManager))]
     public class TapToPlace : MonoBehaviour
     {
@@ -17,16 +16,19 @@ namespace ProjektSumperk
         public GameObject[] objectToPlace;
         private GameObject spawnedObject;
         private ARRaycastManager arRaycastManager;
+
+        [Header("Lighting")]
         public GameObject sun;
         public Slider slider;
-        bool isSunRotating = false;
-        public TMP_Text text;
-        public GameObject setPoss;
 
-        bool isSetPos = false;
+        [Header("UI")]
+        public TMP_Text statusText;
+        public GameObject setPossButton;
+
+        private bool isSunRotating = false;
+        private bool isPositionLocked = false;
 
         static List<ARRaycastHit> hits = new List<ARRaycastHit>();
-
 
         private void Awake()
         {
@@ -35,101 +37,101 @@ namespace ProjektSumperk
 
         IEnumerator Start()
         {
-            if ((ARSession.state == ARSessionState.None) || (ARSession.state == ARSessionState.CheckingAvailability))
+            if (ARSession.state == ARSessionState.None ||
+                ARSession.state == ARSessionState.CheckingAvailability)
             {
                 yield return ARSession.CheckAvailability();
             }
 
             if (ARSession.state == ARSessionState.Unsupported)
             {
-                // Start some fallback experience for unsupported devices
-                text.gameObject.transform.parent.gameObject.SetActive(true);
-                text.text = "AR Core not Supported!";
+                if (statusText != null)
+                {
+                    statusText.gameObject.transform.parent.gameObject.SetActive(true);
+                    statusText.text = "AR Core дэмжигдэхгүй байна!";
+                }
             }
             else
             {
-                // Start the AR session
-                //text.gameObject.transform.parent.gameObject.SetActive(true);
-                //text.text = "AR Core Supported!";
                 m_Session.enabled = true;
-
             }
         }
 
-        bool TryGetTouchPosition(out Vector2 touchPosition)
-        {
-            if (Input.touchCount > 0)
-            {
-                touchPosition = Input.GetTouch(0).position;
-                return true;
-            }
-
-            touchPosition = default;
-            return false;
-
-        }
-
-        // Update is called once per frame
         void Update()
         {
-            if (isSunRotating)
+            if (isSunRotating) return;
+
+            // ✅ Crash засав: touch байхгүй үед GetTouch(0) дуудахаас хамгаалав
+            if (Input.touchCount == 0) return;
+
+            Touch touch = Input.GetTouch(0);
+
+            // ✅ UI дээр дарсан бол AR raycast хийхгүй
+            if (EventSystem.current != null &&
+                EventSystem.current.IsPointerOverGameObject(touch.fingerId))
                 return;
 
-#if !UNITY_EDITOR
-            if (EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId))
-                return;
-#endif
-
-
-
-            if (!TryGetTouchPosition(out Vector2 touchPosition))
+            if (touch.phase != TouchPhase.Began && touch.phase != TouchPhase.Moved)
                 return;
 
-            if (arRaycastManager.Raycast(touchPosition, hits, TrackableType.PlaneWithinPolygon))
+            if (!arRaycastManager.Raycast(touch.position, hits, TrackableType.PlaneWithinPolygon))
+                return;
+
+            var hitPose = hits[0].pose;
+
+            if (spawnedObject == null)
             {
-                var hitpos = hits[0].pose;
+                // ✅ Index хязгаараас гарахаас хамгаалав
+                int safeIndex = Mathf.Clamp(AssignData.index, 0, objectToPlace.Length - 1);
+                spawnedObject = Instantiate(
+                    objectToPlace[safeIndex],
+                    hitPose.position,
+                    objectToPlace[safeIndex].transform.rotation
+                );
 
-                if (spawnedObject == null)
-                {
-                    spawnedObject = Instantiate(objectToPlace[AssignData.index], hitpos.position, objectToPlace[AssignData.index].transform.rotation);
-                    setPoss.SetActive(true);
-                }
-                else
-                {
-                    if(!isSetPos)
-                    {
-                        spawnedObject.transform.position = hitpos.position;
-                    }
-                }
+                if (setPossButton != null)
+                    setPossButton.SetActive(true);
+            }
+            else if (!isPositionLocked)
+            {
+                spawnedObject.transform.position = hitPose.position;
             }
         }
 
         public void ChangeDayNight()
         {
-            sun.transform.eulerAngles = new Vector3(slider.value, -30, 0);
-        }
-
-        public void RotateOff()
-        {
-            isSunRotating = false;
-        }
-
-        public void RotateOn()
-        {
-            isSunRotating = true;
+            if (sun != null && slider != null)
+                sun.transform.eulerAngles = new Vector3(slider.value, -30, 0);
         }
 
         public void SetPos()
         {
-            isSetPos = true;
-            spawnedObject.GetComponent<ObjectRotation>().enabled = true;
+            isPositionLocked = true;
+            if (spawnedObject != null)
+                spawnedObject.GetComponent<ObjectRotation>()?.SetRotationEnabled(true);
         }
 
-        public void SetRot()
+        public void UnlockPos()
         {
-            spawnedObject.GetComponent<ObjectRotation>().enabled = false;
+            isPositionLocked = false;
+            if (spawnedObject != null)
+                spawnedObject.GetComponent<ObjectRotation>()?.SetRotationEnabled(false);
         }
 
-    }
+        public void RotateOn()  => isSunRotating = true;
+        public void RotateOff() => isSunRotating = false;
 
+        /// <summary>Одоогийн тавигдсан объектыг устгана.</summary>
+        public void RemovePlacedObject()
+        {
+            if (spawnedObject != null)
+            {
+                Destroy(spawnedObject);
+                spawnedObject = null;
+                isPositionLocked = false;
+                if (setPossButton != null)
+                    setPossButton.SetActive(false);
+            }
+        }
+    }
 }

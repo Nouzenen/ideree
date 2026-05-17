@@ -3,51 +3,97 @@ using UnityEngine.EventSystems;
 
 namespace ProjektSumperk
 {
+    /// <summary>
+    /// AR дахь объектыг хуруугаараа эргүүлж, хоёр хурууны pinch-ээр томруулна.
+    /// ✅ SetRotationEnabled() нэмэв — TapToPlace дуудна
+    /// ✅ Хоёр хурууны масштаблалт нэмэв
+    /// </summary>
     public class ObjectRotation : MonoBehaviour
     {
-        private bool isRotating = false;
-        private Vector2 initialPosition;
-        private float rotationSpeed = 0.01f;
+        [SerializeField] private float rotationSpeed = 0.3f;
+        [SerializeField] private float scaleSpeed    = 0.005f;
+        [SerializeField] private float minScale      = 0.1f;
+        [SerializeField] private float maxScale      = 5.0f;
+
+        private bool  isRotating     = false;
+        private bool  rotationActive = false;
+        private Vector2 lastTouchPos;
+        private float   lastPinchDist;
+
+        private void Awake()
+        {
+            // Эхлэхдээ унтарсан байна — TapToPlace SetPos() дуудахад асна
+            enabled = false;
+        }
+
+        /// <summary>TapToPlace-аас дуудагдана.</summary>
+        public void SetRotationEnabled(bool value)
+        {
+            rotationActive = value;
+        }
 
         private void Update()
         {
-            // Check for touch input on iOS devices or mouse input
-            if (Input.touchCount > 0)
+            if (!rotationActive) return;
+
+            // --- Хоёр хуруу: pinch to scale ---
+            if (Input.touchCount == 2)
             {
-                // Touch input
+                Touch t0 = Input.GetTouch(0);
+                Touch t1 = Input.GetTouch(1);
+
+                float currentDist = Vector2.Distance(t0.position, t1.position);
+
+                if (t0.phase == TouchPhase.Began || t1.phase == TouchPhase.Began)
+                {
+                    lastPinchDist = currentDist;
+                }
+                else
+                {
+                    float delta = currentDist - lastPinchDist;
+                    float newScale = Mathf.Clamp(transform.localScale.x + delta * scaleSpeed, minScale, maxScale);
+                    transform.localScale = Vector3.one * newScale;
+                    lastPinchDist = currentDist;
+                }
+                return;
+            }
+
+            // --- Нэг хуруу: эргүүлэх ---
+            if (Input.touchCount == 1)
+            {
                 Touch touch = Input.GetTouch(0);
 
-                if (EventSystem.current.IsPointerOverGameObject(touch.fingerId))
-                    return; // Ignore touch input on UI elements
+                if (EventSystem.current != null &&
+                    EventSystem.current.IsPointerOverGameObject(touch.fingerId))
+                    return;
 
                 switch (touch.phase)
                 {
                     case TouchPhase.Began:
-                        // Store the initial touch position
-                        initialPosition = touch.position;
+                        lastTouchPos = touch.position;
                         isRotating = true;
                         break;
 
-                    case TouchPhase.Moved:
-                        // Calculate the horizontal delta movement
-                        float deltaMovement = touch.position.x - initialPosition.x;
-
-                        // Rotate the object around the Y-axis based on the delta movement
-                        transform.Rotate(Vector3.up, -deltaMovement * rotationSpeed, Space.World);
+                    case TouchPhase.Moved when isRotating:
+                        float delta = touch.position.x - lastTouchPos.x;
+                        transform.Rotate(Vector3.up, -delta * rotationSpeed, Space.World);
+                        lastTouchPos = touch.position;
                         break;
 
                     case TouchPhase.Ended:
+                    case TouchPhase.Cancelled:
                         isRotating = false;
                         break;
                 }
+                return;
             }
-            else if (Input.GetMouseButtonDown(0))
-            {
-                // Mouse input
-                if (EventSystem.current.IsPointerOverGameObject())
-                    return; // Ignore mouse input on UI elements
 
-                initialPosition = Input.mousePosition;
+            // --- Mouse (Editor тест) ---
+            if (Input.GetMouseButtonDown(0))
+            {
+                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                    return;
+                lastTouchPos = Input.mousePosition;
                 isRotating = true;
             }
             else if (Input.GetMouseButtonUp(0))
@@ -56,14 +102,10 @@ namespace ProjektSumperk
             }
             else if (isRotating && Input.GetMouseButton(0))
             {
-                // Calculate the horizontal delta movement
-                float deltaMovement = Input.mousePosition.x - initialPosition.x;
-
-                // Rotate the object around the Y-axis based on the delta movement
-                transform.Rotate(Vector3.up, -deltaMovement * rotationSpeed, Space.World);
+                float delta = (float)Input.mousePosition.x - lastTouchPos.x;
+                transform.Rotate(Vector3.up, -delta * rotationSpeed, Space.World);
+                lastTouchPos = Input.mousePosition;
             }
         }
     }
 }
-
-
